@@ -32,12 +32,13 @@ import { StatusBadge } from "@/components/brand/StatusBadge";
 import { toast } from "sonner";
 import {
   useGithubConnection,
+  useGithubRepos,
   useConnectGithub,
   useDeployProject,
   useRootDomain,
 } from "@/lib/queries";
 import {
-  SAMPLE_REPOS,
+  type SampleRepo,
   FRAMEWORKS,
   frameworkMeta,
   subdomainFor,
@@ -59,6 +60,17 @@ function DeployWizard() {
   const rootDomain = useRootDomain();
   const navigate = useNavigate();
   const { data: gh, isLoading } = useGithubConnection();
+  const { data: realRepos } = useGithubRepos(!!gh);
+  const liveRepos: SampleRepo[] = (realRepos ?? []).map((r) => ({
+    name: r.full_name.split("/")[1],
+    fullName: r.full_name,
+    description: r.private ? "Private repository" : "Public repository",
+    framework: "auto",
+    language: r.language ?? "—",
+    private: r.private,
+    updated: new Date(r.updated_at).toLocaleDateString(),
+    stars: 0,
+  }));
   const connect = useConnectGithub();
   const deploy = useDeployProject();
 
@@ -196,7 +208,7 @@ function DeployWizard() {
   }
 
 
-  const filtered = SAMPLE_REPOS.filter((r) =>
+  const filtered = liveRepos.filter((r) =>
     r.name.toLowerCase().includes(search.toLowerCase()),
   );
 
