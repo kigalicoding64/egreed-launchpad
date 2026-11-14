@@ -60,11 +60,12 @@ function DeployWizard() {
   const navigate = useNavigate();
   const { data: gh, isLoading } = useGithubConnection();
   const { data: realRepos } = useGithubRepos(!!gh);
-  const liveRepos: SampleRepo[] = (realRepos ?? []).map((r) => ({
+  const liveRepos: (SampleRepo & { defaultBranch?: string })[] = (realRepos ?? []).map((r) => ({
     name: r.full_name.split("/")[1],
     fullName: r.full_name,
     description: r.private ? "Private repository" : "Public repository",
-    framework: "auto",
+    framework: "static",
+    defaultBranch: r.default_branch,
     language: r.language ?? "—",
     private: r.private,
     updated: new Date(r.updated_at).toLocaleDateString(),
@@ -125,6 +126,8 @@ function DeployWizard() {
     setRepo(r);
     setUpload(null);
     setName(r.name);
+    const db = (r as SampleRepo & { defaultBranch?: string }).defaultBranch;
+    if (db) setBranch(db);
     applyPlan(detectBuildPlan(undefined, r.framework));
     setStep(2);
   }
