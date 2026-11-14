@@ -77,6 +77,12 @@ export const rebuildPreview = createServerFn({ method: "POST" })
             path: data.path ?? "/",
           })
         : await buildRepoPreview({
+            token: await (async () => {
+              const { parseRepo } = await import("@/lib/preview.server");
+              const { tokenForRepo } = await import("@/lib/github.functions");
+              const r = parseRepo(project.repository_url, project.repository_name);
+              return r ? tokenForRepo(context.userId, r.owner, r.repo) : undefined;
+            })(),
             repositoryUrl: project.repository_url,
             repositoryName: project.repository_name,
             branch: data.branch ?? project.branch ?? "main",

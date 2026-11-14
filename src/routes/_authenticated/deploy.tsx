@@ -32,12 +32,12 @@ import { StatusBadge } from "@/components/brand/StatusBadge";
 import { toast } from "sonner";
 import {
   useGithubConnection,
+  useGithubRepos,
   useConnectGithub,
   useDeployProject,
   useRootDomain,
 } from "@/lib/queries";
 import {
-  SAMPLE_REPOS,
   FRAMEWORKS,
   frameworkMeta,
   subdomainFor,
@@ -59,6 +59,18 @@ function DeployWizard() {
   const rootDomain = useRootDomain();
   const navigate = useNavigate();
   const { data: gh, isLoading } = useGithubConnection();
+  const { data: realRepos } = useGithubRepos(!!gh);
+  const liveRepos: (SampleRepo & { defaultBranch?: string })[] = (realRepos ?? []).map((r) => ({
+    name: r.full_name.split("/")[1],
+    fullName: r.full_name,
+    description: r.private ? "Private repository" : "Public repository",
+    framework: "static",
+    defaultBranch: r.default_branch,
+    language: r.language ?? "—",
+    private: r.private,
+    updated: new Date(r.updated_at).toLocaleDateString(),
+    stars: 0,
+  }));
   const connect = useConnectGithub();
   const deploy = useDeployProject();
 
@@ -114,6 +126,8 @@ function DeployWizard() {
     setRepo(r);
     setUpload(null);
     setName(r.name);
+    const db = (r as SampleRepo & { defaultBranch?: string }).defaultBranch;
+    if (db) setBranch(db);
     applyPlan(detectBuildPlan(undefined, r.framework));
     setStep(2);
   }
@@ -196,7 +210,7 @@ function DeployWizard() {
   }
 
 
-  const filtered = SAMPLE_REPOS.filter((r) =>
+  const filtered = liveRepos.filter((r) =>
     r.name.toLowerCase().includes(search.toLowerCase()),
   );
 
@@ -250,12 +264,14 @@ function DeployWizard() {
                   files instead.
                 </p>
                 <div className="mt-6 w-full max-w-sm space-y-3 text-left">
-                  <Label htmlFor="ghuser">GitHub username or organization</Label>
+                  <Label htmlFor="ghuser">GitHub personal access token</Label>
                   <Input
                     id="ghuser"
-                    value={ghUser}
+                    type="password"
+                autoComplete="off"
+value={ghUser}
                     onChange={(e) => setGhUser(e.target.value)}
-                    placeholder="egreed-labs"
+                    placeholder="ghp_… or github_pat_…"
                   />
                   <Button
                     variant="hero"

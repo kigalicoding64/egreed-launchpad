@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/egreed";
 import { useProjectFiles, useSaveProjectFile } from "@/lib/queries";
+import { fetchRepoSource } from "@/lib/github.functions";
 
 /* ------------------------------- helpers ------------------------------- */
 
@@ -70,39 +71,10 @@ async function fetchRepoFiles(project: Project): Promise<Record<string, string>>
       ? { owner: project.repository_name.split("/")[0], repo: project.repository_name.split("/")[1] }
       : null);
   if (!ref) return {};
-  const branch = project.branch || "main";
-  const res = await fetch(
-    `https://api.github.com/repos/${ref.owner}/${ref.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-  );
-  if (!res.ok)
-    throw new Error(
-      `Couldn't read ${ref.owner}/${ref.repo}@${branch} from GitHub. Make sure the repository is public and the branch exists.`,
-    );
-  const data = (await res.json()) as { tree: { path: string; type: string; size?: number }[] };
-  const blobs = data.tree
-    .filter(
-      (t) =>
-        t.type === "blob" &&
-        (t.size ?? 0) < 300_000 &&
-        !/(^|\/)(node_modules|dist|build|\.next|\.git)\//.test(t.path) &&
-        !/(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(t.path) &&
-        TEXT_EXT.test(t.path.split("/").pop() ?? ""),
-    )
-    .slice(0, 400);
-  const out: Record<string, string> = {};
-  const queue = [...blobs];
-  await Promise.all(
-    Array.from({ length: 8 }, async () => {
-      while (queue.length) {
-        const b = queue.shift()!;
-        const r = await fetch(
-          `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/${encodeURIComponent(branch)}/${b.path}`,
-        );
-        if (r.ok) out[b.path] = await r.text();
-      }
-    }),
-  );
-  return out;
+  const { files } = await fetchRepoSource({
+    data: { owner: ref.owner, repo: ref.repo.replace(/\.git$/, ""), branch: project.branch || "main" },
+  });
+  return files;
 }
 
 /* ------------------------------ file tree ------------------------------ */

@@ -11,6 +11,8 @@ const GH_API = "https://api.github.com";
 export interface RepoRef {
   owner: string;
   repo: string;
+  /** Optional GitHub token for private repositories (server-only). */
+  token?: string;
 }
 
 export interface PreviewResult {
@@ -41,8 +43,10 @@ const ghHeaders: Record<string, string> = {
   "User-Agent": "egreed-deploy-preview",
 };
 
-async function ghJson<T>(url: string): Promise<T | null> {
-  const res = await fetch(url, { headers: ghHeaders });
+async function ghJson<T>(url: string, token?: string): Promise<T | null> {
+  const res = await fetch(url, {
+    headers: token ? { ...ghHeaders, Authorization: `Bearer ${token}` } : ghHeaders,
+  });
   if (!res.ok) return null;
   return (await res.json()) as T;
 }
@@ -50,7 +54,12 @@ async function ghJson<T>(url: string): Promise<T | null> {
 async function rawFile(ref: RepoRef, sha: string, path: string): Promise<string | null> {
   const res = await fetch(
     `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/${sha}/${path}`,
-    { headers: { "User-Agent": "egreed-deploy-preview" } },
+    {
+      headers: {
+        "User-Agent": "egreed-deploy-preview",
+        ...(ref.token ? { Authorization: `Bearer ${ref.token}` } : {}),
+      },
+    },
   );
   if (!res.ok) return null;
   const text = await res.text();
@@ -271,6 +280,8 @@ post({type:'ready',title:document.title,path:C.path});
  * Build a real preview document for a repository at its latest commit.
  */
 export async function buildRepoPreview(opts: {
+  /** GitHub token for private repositories. */
+  token?: string;
   repositoryUrl: string;
   repositoryName: string;
   branch: string;
@@ -284,8 +295,9 @@ export async function buildRepoPreview(opts: {
 }): Promise<PreviewResult> {
   const warnings: string[] = [];
   const overlay = opts.overlay ?? {};
-  const ref = parseRepo(opts.repositoryUrl, opts.repositoryName);
-  if (!ref) throw new Error("Could not determine the GitHub owner/repo for this project.");
+  const parsed = parseRepo(opts.repositoryUrl, opts.repositoryName);
+  if (!parsed) throw new Error("Could not determine the GitHub owner/repo for this project.");
+  const ref: RepoRef = { ...parsed, token: opts.token };
 
   const branch = opts.branch || "main";
   let commit: {
@@ -296,7 +308,7 @@ export async function buildRepoPreview(opts: {
     commit = await ghJson<{
       sha: string;
       commit: { message: string; author: { name: string; date: string } };
-    }>(`${GH_API}/repos/${ref.owner}/${ref.repo}/commits/${encodeURIComponent(branch)}`);
+    }>(`${GH_API}/repos/${ref.owner}/${ref.repo}/commits/${encodeURIComponent(branch)}`, ref.token);
   } catch {
     commit = null;
   }
@@ -322,6 +334,7 @@ export async function buildRepoPreview(opts: {
   // Full file listing — used for route discovery and path resolution.
   const tree = await ghJson<{ tree: { path: string; type: string }[] }>(
     `${GH_API}/repos/${ref.owner}/${ref.repo}/git/trees/${sha}?recursive=1`,
+    ref.token,
   );
   const files = Array.from(
     new Set([
