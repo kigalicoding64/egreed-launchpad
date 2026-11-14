@@ -106,40 +106,30 @@ export function useGithubConnections() {
   });
 }
 
+/** Connect a real GitHub account with a personal access token (verified by GitHub). */
 export function useConnectGithub() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (username: string) => {
-      const user_id = await currentUserId();
-      const clean = username.replace(/^@+/, "").trim();
-
-      // Prevent duplicate accounts, but allow any number of distinct accounts.
-      const { data: existing } = await db
-        .from("github_connections")
-        .select("id")
-        .eq("user_id", user_id)
-        .ilike("github_username", clean)
-        .maybeSingle();
-      if (existing) throw new Error(`@${clean} is already connected`);
-
-      const { data, error } = await db
-        .from("github_connections")
-        .insert({
-          user_id,
-          github_username: clean,
-          github_user_id: String(Math.floor(Math.random() * 9_000_000) + 1_000_000),
-          avatar_url: `https://avatars.githubusercontent.com/${clean}`,
-          account_type: "user",
-          installation_id: String(Math.floor(Math.random() * 90_000_000) + 10_000_000),
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data as GithubConnection;
+    mutationFn: async (token: string) => {
+      const { connectGithubToken } = await import("@/lib/github.functions");
+      return connectGithubToken({ data: { token: token.trim() } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["github-connection"] });
       qc.invalidateQueries({ queryKey: ["github-connections"] });
+      qc.invalidateQueries({ queryKey: ["github-repos"] });
+    },
+  });
+}
+
+/** Real repositories from all connected GitHub accounts. */
+export function useGithubRepos(enabled = true) {
+  return useQuery({
+    queryKey: ["github-repos"],
+    enabled,
+    queryFn: async () => {
+      const { listGithubRepos } = await import("@/lib/github.functions");
+      return listGithubRepos();
     },
   });
 }

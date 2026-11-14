@@ -250,12 +250,14 @@ function DeployWizard() {
                   files instead.
                 </p>
                 <div className="mt-6 w-full max-w-sm space-y-3 text-left">
-                  <Label htmlFor="ghuser">GitHub username or organization</Label>
+                  <Label htmlFor="ghuser">GitHub personal access token</Label>
                   <Input
                     id="ghuser"
-                    value={ghUser}
+                    type="password"
+                autoComplete="off"
+value={ghUser}
                     onChange={(e) => setGhUser(e.target.value)}
-                    placeholder="egreed-labs"
+                    placeholder="ghp_… or github_pat_…"
                   />
                   <Button
                     variant="hero"

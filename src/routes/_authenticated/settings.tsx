@@ -125,15 +125,18 @@ function SettingsPage() {
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="gh">
                 {connections && connections.length > 0
-                  ? "Add another GitHub account or organization"
-                  : "GitHub username or organization"}
+                  ? "Add another GitHub account (personal access token)"
+                  : "GitHub personal access token"}
               </Label>
               <Input
                 id="gh"
-                value={ghUser}
+                type="password"
+                autoComplete="off"
+value={ghUser}
                 onChange={(e) => setGhUser(e.target.value)}
-                placeholder="egreed-labs"
+                placeholder="ghp_… or github_pat_…"
               />
+              <p className="mt-1 text-xs text-muted-foreground">Create one at github.com/settings/tokens with the <span className="font-mono">repo</span> scope. It is verified with GitHub and stored only on our servers.</p>
             </div>
             <Button
               variant="hero"
