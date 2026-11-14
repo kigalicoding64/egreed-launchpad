@@ -38,7 +38,6 @@ import {
   useRootDomain,
 } from "@/lib/queries";
 import {
-  type SampleRepo,
   FRAMEWORKS,
   frameworkMeta,
   subdomainFor,
