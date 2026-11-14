@@ -432,10 +432,20 @@ function WorkspacePage() {
         {/* Preview + machine column */}
         <div className="space-y-4">
           <AppPreview project={project} reloadToken={reloadToken} />
-          <MachinePanel
-            projectName={project.name}
-            region={project.framework === "static" ? "af-kgl-1" : "af-kgl-1"}
-          />
+<div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-sm font-semibold text-foreground">Run your real code</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Open the code studio to install packages, start your app with a real terminal and see
+              its live output. Works best in Chrome or Edge.
+            </p>
+            <Link
+              to="/ide/$id"
+              params={{ id: project.id }}
+              className="mt-3 inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+            >
+              Open code studio
+            </Link>
+          </div>
         </div>
       </div>
     </>
