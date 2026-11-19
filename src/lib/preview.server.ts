@@ -68,6 +68,8 @@ async function rawFile(ref: RepoRef, sha: string, path: string): Promise<string 
 
 function rawBase(ref: RepoRef, sha: string, dir: string) {
   const clean = dir ? `${dir.replace(/\/$/, "")}/` : "";
+  // jsDelivr serves correct content types (raw GitHub sends JS/CSS as text/plain, which browsers block).
+  if (!ref.token) return `https://cdn.jsdelivr.net/gh/${ref.owner}/${ref.repo}@${sha}/${clean}`;
   return `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/${sha}/${clean}`;
 }
 
@@ -211,7 +213,7 @@ function post(m){
 function toApp(u){
   try{
     var url=new URL(u,document.baseURI);
-    if(url.origin!==location.origin&&url.hostname!=='raw.githubusercontent.com')return null;
+    if(url.origin!==location.origin&&url.hostname!=='raw.githubusercontent.com'&&url.hostname!=='cdn.jsdelivr.net')return null;
     var p=url.pathname;
     var i=p.indexOf(C.base);
     var rel=i>=0?p.slice(i+C.base.length):p.replace(/^\\//,'');
@@ -230,7 +232,7 @@ document.addEventListener('click',function(e){
   var isAbs=/^https?:\\/\\//i.test(href);
   if(isAbs){
     var u=new URL(href);
-    if(u.hostname!=='raw.githubusercontent.com'){e.preventDefault();post({type:'external',href:u.href});return}
+    if(u.hostname!=='raw.githubusercontent.com'&&u.hostname!=='cdn.jsdelivr.net'){e.preventDefault();post({type:'external',href:u.href});return}
   }
   var t=toApp(href);
   if(!t)return;
@@ -299,7 +301,13 @@ export async function buildRepoPreview(opts: {
   if (!parsed) throw new Error("Could not determine the GitHub owner/repo for this project.");
   const ref: RepoRef = { ...parsed, token: opts.token };
 
-  const branch = opts.branch || "main";
+  let branch = opts.branch || "main";
+  // Prefer the compiled output pushed by the EGREED GitHub Actions workflow.
+  const built = await ghJson<{ sha: string }>(`${GH_API}/repos/${ref.owner}/${ref.repo}/commits/egreed-build`, ref.token).catch(() => null);
+  if (built) {
+    branch = "egreed-build";
+    warnings.push("Serving the compiled build from the egreed-build branch (built by GitHub Actions).");
+  }
   let commit: {
     sha: string;
     commit: { message: string; author: { name: string; date: string } };

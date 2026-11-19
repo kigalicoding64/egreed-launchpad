@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/brand/StatusBadge";
 import { Code2 } from "lucide-react";
+import { setupGithubBuild } from "@/lib/github-build.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { AppPreview } from "@/components/dashboard/AppPreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -173,6 +175,7 @@ function ProjectDetail() {
             )}
             Redeploy
           </Button>
+          {project.source_type !== "upload" && <SetupBuildButton projectId={project.id} />}
           <Button asChild variant="hero">
             <a href={`https://${project.domain}`} target="_blank" rel="noreferrer">
               Visit <ExternalLink className="h-4 w-4" />
@@ -970,5 +973,32 @@ function EnvChecklistPanel({ projectId }: { projectId: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+function SetupBuildButton({ projectId }: { projectId: string }) {
+  const run = useServerFn(setupGithubBuild);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await run({ data: { projectId } });
+          toast.success("Build workflow added. GitHub is building your app — redeploy once it finishes.", {
+            action: { label: "View build", onClick: () => window.open(r.actionsUrl, "_blank") },
+          });
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Could not set up the build");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Code2 className="h-4 w-4" />}
+      Set up GitHub build
+    </Button>
   );
 }
