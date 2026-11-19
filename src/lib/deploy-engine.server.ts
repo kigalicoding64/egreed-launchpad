@@ -155,6 +155,12 @@ export async function runDeploymentJob(db: DbClient, deploymentId: string): Prom
   ];
 
   try {
+    if (project) {
+      logs.push(`> Building ${project.repository_name || project.name} (${project.branch ?? "main"})…`);
+      await db.from("deployments").update({ status: "building", progress: 10, build_logs: logs.join("\n") }).eq("id", deploymentId);
+      const built = await buildAndPublish(project, deploymentId);
+      logs.push(...built);
+    }
     for (const phase of DEPLOY_PHASES) {
       logs.push(phase.log);
 
@@ -260,4 +266,49 @@ export async function renewDomainSsl(
     })
     .eq("id", domain.id);
   return true;
+}
+
+const PUBLIC_PREFIXES = ["VITE_", "NEXT_PUBLIC_", "PUBLIC_", "REACT_APP_", "NUXT_PUBLIC_"];
+
+/** Build the project's source and store the output pages for its subdomain. */
+async function buildAndPublish(project: any, deploymentId: string): Promise<string[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin as any;
+  const { data: envRows } = await admin.from("env_vars").select("key, value, target").eq("project_id", project.id);
+  const env: Record<string, string> = {};
+  for (const r of envRows ?? []) if (r.target === "production" && PUBLIC_PREFIXES.some((p) => r.key.startsWith(p))) env[r.key] = r.value;
+  const { data: fileRows } = await admin.from("project_files").select("path, content").eq("project_id", project.id);
+  const files: Record<string, string> = {};
+  for (const r of fileRows ?? []) files[r.path] = r.content;
+
+  const { buildRepoPreview, buildUploadPreview, parseRepo } = await import("@/lib/preview.server");
+  let token: string | undefined;
+  if (project.source_type !== "upload") {
+    const ref = parseRepo(project.repository_url ?? "", project.repository_name ?? "");
+    if (ref) {
+      const { tokenForRepo } = await import("@/lib/github.functions");
+      token = await tokenForRepo(project.user_id, ref.owner, ref.repo);
+    }
+  }
+  const build = (path: string) =>
+    project.source_type === "upload"
+      ? buildUploadPreview({ projectName: project.name, framework: project.framework, env, files, path })
+      : buildRepoPreview({ token, repositoryUrl: project.repository_url, repositoryName: project.repository_name, branch: project.branch ?? "main", projectName: project.name, framework: project.framework, env, path, overlay: files });
+
+  const home = await build("/");
+  const pages = [home];
+  for (const r of home.routes.filter((r) => r !== "/").slice(0, 15)) {
+    try { pages.push(await build(r)); } catch { /* skip page */ }
+  }
+  await admin.from("published_builds").delete().eq("project_id", project.id);
+  const { error } = await admin.from("published_builds").insert(
+    pages.map((p) => ({ project_id: project.id, user_id: project.user_id, deployment_id: deploymentId, path: p.path || "/", html: p.html, commit_hash: home.commitHash })),
+  );
+  if (error) throw new Error(`Could not publish build: ${error.message}`);
+  if (home.commitHash) await admin.from("deployments").update({ commit_hash: home.commitHash.slice(0, 7), ...(home.commitMessage ? { commit_message: home.commitMessage } : {}) }).eq("id", deploymentId);
+  return [
+    ...home.warnings.map((w) => `! ${w}`),
+    `✓ Built ${pages.length} page(s) from ${home.source}${home.commitHash ? ` @ ${home.commitHash.slice(0, 7)}` : ""}`,
+    `✓ Published build to ${project.domain ?? "subdomain"}`,
+  ];
 }

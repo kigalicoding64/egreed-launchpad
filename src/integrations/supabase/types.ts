@@ -218,6 +218,38 @@ export type Database = {
         }
         Relationships: []
       }
+      github_tokens: {
+        Row: {
+          access_token: string
+          connection_id: string
+          created_at: string
+          scopes: string | null
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          connection_id: string
+          created_at?: string
+          scopes?: string | null
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          connection_id?: string
+          created_at?: string
+          scopes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "github_tokens_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "github_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_domains: {
         Row: {
           created_at: string
@@ -384,6 +416,39 @@ export type Database = {
           start_command?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      published_builds: {
+        Row: {
+          commit_hash: string | null
+          created_at: string
+          deployment_id: string | null
+          html: string
+          id: string
+          path: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          commit_hash?: string | null
+          created_at?: string
+          deployment_id?: string | null
+          html: string
+          id?: string
+          path?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          commit_hash?: string | null
+          created_at?: string
+          deployment_id?: string | null
+          html?: string
+          id?: string
+          path?: string
+          project_id?: string
           user_id?: string
         }
         Relationships: []

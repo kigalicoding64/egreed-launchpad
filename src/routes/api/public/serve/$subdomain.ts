@@ -31,6 +31,16 @@ export const Route = createFileRoute("/api/public/serve/$subdomain")({
         if (lookupError) console.error("[serve] lookup", lookupError.message);
         if (!project) return page("Project not found", `No project is deployed at ${sub}.`, 404);
 
+        const { data: published } = await supabaseAdmin
+          .from("published_builds").select("html, commit_hash")
+          .eq("project_id", project.id).in("path", [path, path.replace(/\/$/, "") || "/"]).limit(1).maybeSingle();
+        if (published) {
+          return new Response(published.html, {
+            status: 200,
+            headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30", "x-egreed-project": project.name, "x-egreed-build": published.commit_hash ?? "" },
+          });
+        }
+
         const { data: envRows } = await supabaseAdmin
           .from("env_vars").select("key, value, target").eq("project_id", project.id);
         const env: Record<string, string> = {};

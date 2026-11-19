@@ -36,6 +36,13 @@
       "when": 1794700000000,
       "tag": "0004_github_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795121923266,
+      "tag": "0005_published_builds",
+      "breakpoints": true
     }
   ]
 }
