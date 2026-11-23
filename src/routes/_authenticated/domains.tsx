@@ -34,6 +34,7 @@ import {
   useVerifyCustomDomain,
 } from "@/lib/queries";
 import { SSL_STATUS_META, DNS_STATUS_META } from "@/lib/egreed";
+import { DomainSearch } from "@/components/dashboard/DomainSearch";
 import { PlatformDomainsAdmin } from "@/components/dashboard/PlatformDomainsAdmin";
 
 
@@ -123,6 +124,8 @@ function DomainsPage() {
           Connect your domain
         </Button>
       </div>
+
+      <DomainSearch onConnect={(d) => { setDomainInput(d); setOpen(true); }} />
 
       {isAdmin && <PlatformDomainsAdmin />}
 
