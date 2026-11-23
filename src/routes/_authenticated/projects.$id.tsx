@@ -159,11 +159,17 @@ function ProjectDetail() {
           </Button>
 
           <Button
-            variant="outline"
+            variant="hero"
             onClick={() =>
               redeploy.mutate(project, {
-                onSuccess: () => toast.success("Redeploy triggered"),
-                onError: (e) => toast.error(e instanceof Error ? e.message : "Redeploy failed"),
+                onSuccess: () =>
+                  toast.success("Your live site is updated", {
+                    description: project.domain ?? undefined,
+                    action: project.domain
+                      ? { label: "Visit", onClick: () => window.open(`https://${project.domain}`, "_blank") }
+                      : undefined,
+                  }),
+                onError: (e) => toast.error(e instanceof Error ? e.message : "Deploy failed"),
               })
             }
             disabled={redeploy.isPending}
@@ -173,7 +179,7 @@ function ProjectDetail() {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Redeploy
+            {redeploy.isPending ? "Deploying…" : "Deploy live"}
           </Button>
           {project.source_type !== "upload" && <SetupBuildButton projectId={project.id} />}
           <Button asChild variant="hero">

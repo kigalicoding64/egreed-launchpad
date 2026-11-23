@@ -296,7 +296,7 @@ export async function buildRepoPreview(opts: {
   overlay?: Record<string, string>;
 }): Promise<PreviewResult> {
   const warnings: string[] = [];
-  const overlay = opts.overlay ?? {};
+  const overlay: Record<string, string> = { ...(opts.overlay ?? {}) };
   const parsed = parseRepo(opts.repositoryUrl, opts.repositoryName);
   if (!parsed) throw new Error("Could not determine the GitHub owner/repo for this project.");
   const ref: RepoRef = { ...parsed, token: opts.token };
@@ -350,6 +350,18 @@ export async function buildRepoPreview(opts: {
       ...Object.keys(overlay),
     ]),
   );
+
+  // Compiled apps without an index.html (e.g. TanStack Start / SSR toolkits):
+  // build an entry document from the bundled client script and stylesheets.
+  if (branch === "egreed-build" && !files.includes("index.html")) {
+    const entry = files.find((f) => /^assets\/(index|main|entry)-[\w-]+\.js$/.test(f));
+    if (entry) {
+      const css = files.filter((f) => /^assets\/[\w.-]+\.css$/.test(f));
+      overlay["index.html"] = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${opts.projectName}</title>${files.includes("favicon.png") ? '<link rel="icon" href="favicon.png">' : ""}${css.map((c) => `<link rel="stylesheet" href="${c}">`).join("")}</head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`;
+      files.push("index.html");
+      warnings.push(`Generated an entry page for the compiled app (${entry}).`);
+    }
+  }
 
   // 1. Try to serve a real static entry point from the repo.
   for (const path of ENTRY_CANDIDATES) {
