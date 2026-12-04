@@ -32,6 +32,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch?: string
           build_logs?: string | null
@@ -96,6 +97,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cloudflare_record_id?: string | null
           created_at?: string
@@ -155,6 +157,7 @@ export type Database = {
           user_id: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -196,6 +199,7 @@ export type Database = {
           installation_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_type?: string
           avatar_url?: string | null
@@ -226,6 +230,7 @@ export type Database = {
           scopes: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           connection_id: string
@@ -263,6 +268,7 @@ export type Database = {
           updated_at: string
           zone_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -299,6 +305,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -330,6 +337,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -380,6 +388,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_deploy?: boolean
           branch?: string
@@ -431,6 +440,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           commit_hash?: string | null
           created_at?: string
@@ -460,6 +470,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -488,6 +499,7 @@ export type Database = {
           signature_valid: boolean
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_id?: string | null
