@@ -30,6 +30,7 @@ export function useVerifyCustomDomain() {
   });
 }
 import { rebuildPreview } from "@/lib/preview.functions";
+import { fetchPreviewRequest } from "@/lib/preview-request";
 import { generateEnvChecklist } from "@/lib/ai.functions";
 import {
   buildLogsFor,
@@ -758,7 +759,7 @@ export function useRebuildPreview() {
       branch?: string;
       envOverrides?: Record<string, string>;
       path?: string;
-    }) => fn({ data: input }),
+    }) => fn({ data: input, fetch: fetchPreviewRequest }),
     onSuccess: (_d, input) => {
       qc.invalidateQueries({ queryKey: ["deployments", input.projectId] });
       qc.invalidateQueries({ queryKey: ["deployments", "all"] });
