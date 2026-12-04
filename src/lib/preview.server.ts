@@ -294,6 +294,7 @@ export async function buildRepoPreview(opts: {
   path?: string;
   /** Edited files from the workspace editor, keyed by repo-relative path. */
   overlay?: Record<string, string>;
+  assetDelivery?: { projectId: string; origin: string; secret: string; permanent?: boolean };
 }): Promise<PreviewResult> {
   const warnings: string[] = [];
   const overlay: Record<string, string> = { ...(opts.overlay ?? {}) };
@@ -371,7 +372,10 @@ export async function buildRepoPreview(opts: {
 
 
     const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-    const base = rawBase(ref, sha, dir);
+    const { assetBase } = await import("./site-assets.server");
+    const base = opts.assetDelivery
+      ? await assetBase({ projectId: opts.assetDelivery.projectId, sha, root: dir ? `${dir}/` : "", expires: opts.assetDelivery.permanent ? 0 : Date.now() + 3600_000 }, opts.assetDelivery.origin, opts.assetDelivery.secret)
+      : rawBase(ref, sha, dir);
     const prefix = dir ? `${dir}/` : "";
 
     // Every .html file inside the served directory is a navigable route.
@@ -416,14 +420,34 @@ export async function buildRepoPreview(opts: {
       }
     }
 
-    const nav = navBridge(new URL(base).pathname, requested);
+    // Inline compiled CSS for first paint, keeping fonts/images on the asset service.
+    if (opts.assetDelivery) {
+      const { rewriteAssetReferences, rewriteCssUrls } = await import("./site-assets");
+      html = rewriteAssetReferences(html ?? entryHtml, base);
+      const styles = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
+      for (const match of styles) {
+        const tag = match[0];
+        const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+        if (!href) continue;
+        const url = new URL(href, base);
+        if (!url.href.startsWith(base)) continue;
+        const rel = decodeURIComponent(url.pathname.slice(new URL(base).pathname.length));
+        const css = await read(`${prefix}${rel}`);
+        if (css !== null && css !== undefined) html = html.replace(tag, `<style>${rewriteCssUrls(css, rel, base).replace(/<\/style/gi, "<\\/style")}</style>`);
+      }
+      // Root-relative public files (icons, preload links) use the same pinned artifact.
+      html = html.replace(/\b(src|href)=["']\/(?!\/)([^"']+)["']/gi, (tag, attr: string, rel: string) =>
+        /\.(css|m?js|png|jpe?g|svg|webp|ico|woff2?|ttf)(?:[?#]|$)/i.test(rel) ? `${attr}="${base}${rel}"` : tag);
+    }
+    const nav = opts.assetDelivery?.permanent ? "" : navBridge(new URL(base).pathname, requested);
     const spaInit =
       servedPath === path && requested !== "/"
         ? `<script>try{history.replaceState({}, '', ${JSON.stringify(requested)})}catch(e){}</script>`
         : "";
     const head = `\n<base href="${base}">\n${envTag}${spaInit}`;
-    const withEnv = /<head(\s[^>]*)?>/i.test(html!)
-      ? html!.replace(/<head(\s[^>]*)?>/i, (m) => `${m}${head}`)
+    if (!html) throw new Error("The built site has no entry page.");
+    const withEnv = /<head(\s[^>]*)?>/i.test(html)
+      ? html.replace(/<head(\s[^>]*)?>/i, (m) => `${m}${head}`)
       : `<head>${head}</head>${html}`;
 
     return {

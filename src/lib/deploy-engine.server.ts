@@ -293,7 +293,7 @@ async function buildAndPublish(project: any, deploymentId: string): Promise<stri
   const build = (path: string) =>
     project.source_type === "upload"
       ? buildUploadPreview({ projectName: project.name, framework: project.framework, env, files, path })
-      : buildRepoPreview({ token, repositoryUrl: project.repository_url, repositoryName: project.repository_name, branch: project.branch ?? "main", projectName: project.name, framework: project.framework, env, path, overlay: files });
+      : buildRepoPreview({ token, repositoryUrl: project.repository_url, repositoryName: project.repository_name, branch: project.branch ?? "main", projectName: project.name, framework: project.framework, env, path, overlay: files, assetDelivery: { projectId: project.id, origin: `https://${project.domain}`, secret: process.env['EGREED_ASSET_SIGNING_KEY'] ?? "", permanent: true } });
 
   const home = await build("/");
   const pages = [home];

@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 - The platform root domain for project subdomains is admin-managed in the platform_domains table (one is_active row); code reads it via getActiveRootDomainFromDb/useRootDomain, and ROOT_DOMAIN is only the fallback — so the domain can change without code edits.
 - Preview builds stay authenticated POST server functions; their custom RPC transport replays only a redirected 405 at the same origin and endpoint, once, to preserve the body without duplicating successful builds or forwarding credentials elsewhere.
+- Browser assets use signed, revision-pinned delivery grants; GitHub credentials stay server-side, and permanent grants require a published revision to prevent arbitrary private-source access.

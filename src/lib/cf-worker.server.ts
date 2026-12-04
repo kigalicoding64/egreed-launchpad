@@ -26,16 +26,17 @@ export default {
 
     // Serve the project's real app; the platform renders it from its source.
     const target = new URL(PLATFORM);
-    target.pathname = "/api/public/serve/" + encodeURIComponent(sub);
+    const isAsset = url.pathname.startsWith("/api/public/assets/");
+    target.pathname = isAsset ? url.pathname : "/api/public/serve/" + encodeURIComponent(sub);
     target.search = url.search;
-    target.searchParams.set("__path", url.pathname);
+    if (!isAsset) target.searchParams.set("__path", url.pathname);
 
     const upstream = await fetch(target.toString(), {
       headers: {
         "user-agent": request.headers.get("user-agent") || "egreed-ingress",
         accept: request.headers.get("accept") || "text/html",
       },
-      cf: { cacheTtl: 30 },
+      // Honor the asset service's immutable/private caching policy.
     });
 
     const headers = new Headers(upstream.headers);
@@ -140,7 +141,7 @@ export async function syncIngressWorker(platformOrigin: string, zoneId?: string)
       `Worker upload failed — ${fmt(upload.errors)}. Add "Account → Workers Scripts → Edit" (or "Zone → Page Rules → Edit") to the Cloudflare API token, then sync again.`,
     );
   }
-  logs.push(`✓ Worker "${WORKER_NAME}" deployed → ${platformOrigin}/hosted/*`);
+  logs.push(`✓ Worker "${WORKER_NAME}" deployed → project pages and compiled assets`);
 
   // 3. Bind the wildcard route for the zone.
   const pattern = `*.${zoneName}/*`;

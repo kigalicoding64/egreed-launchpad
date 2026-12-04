@@ -31,6 +31,8 @@ export const rebuildPreview = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const assetOrigin = new URL(getRequest().url).origin;
     const { supabase, userId } = context;
 
     const { data: project, error } = await supabase
@@ -91,6 +93,7 @@ export const rebuildPreview = createServerFn({ method: "POST" })
             env,
             path: data.path ?? "/",
             overlay: fileMap,
+            assetDelivery: { projectId: project.id, origin: assetOrigin, secret: process.env['EGREED_ASSET_SIGNING_KEY'] ?? "" },
           });
 
 

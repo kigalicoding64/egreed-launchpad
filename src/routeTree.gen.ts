@@ -31,6 +31,7 @@ import { Route as ApiPublicHooksEdgeSyncRouteImport } from './routes/api/public/
 import { Route as ApiPublicHooksSslRenewRouteImport } from './routes/api/public/hooks/ssl-renew'
 import { Route as ApiPublicServeSubdomainRouteImport } from './routes/api/public/serve/$subdomain'
 import { Route as ApiPublicWebhooksGithubRouteImport } from './routes/api/public/webhooks/github'
+import { Route as ApiPublicAssetsGrantSplatRouteImport } from './routes/api/public/assets/$grant/$'
 import { Route as ApiPublicAuthEgreedCallbackRouteImport } from './routes/api/public/auth/egreed/callback'
 import { Route as ApiPublicAuthEgreedStartRouteImport } from './routes/api/public/auth/egreed/start'
 
@@ -146,6 +147,12 @@ const ApiPublicWebhooksGithubRoute = ApiPublicWebhooksGithubRouteImport.update({
   path: '/api/public/webhooks/github',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAssetsGrantSplatRoute =
+  ApiPublicAssetsGrantSplatRouteImport.update({
+    id: '/api/public/assets/$grant/$',
+    path: '/api/public/assets/$grant/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicAuthEgreedCallbackRoute =
   ApiPublicAuthEgreedCallbackRouteImport.update({
     id: '/api/public/auth/egreed/callback',
@@ -181,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/ssl-renew': typeof ApiPublicHooksSslRenewRoute
   '/api/public/serve/$subdomain': typeof ApiPublicServeSubdomainRoute
   '/api/public/webhooks/github': typeof ApiPublicWebhooksGithubRoute
+  '/api/public/assets/$grant/$': typeof ApiPublicAssetsGrantSplatRoute
   '/api/public/auth/egreed/callback': typeof ApiPublicAuthEgreedCallbackRoute
   '/api/public/auth/egreed/start': typeof ApiPublicAuthEgreedStartRoute
 }
@@ -206,6 +214,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/ssl-renew': typeof ApiPublicHooksSslRenewRoute
   '/api/public/serve/$subdomain': typeof ApiPublicServeSubdomainRoute
   '/api/public/webhooks/github': typeof ApiPublicWebhooksGithubRoute
+  '/api/public/assets/$grant/$': typeof ApiPublicAssetsGrantSplatRoute
   '/api/public/auth/egreed/callback': typeof ApiPublicAuthEgreedCallbackRoute
   '/api/public/auth/egreed/start': typeof ApiPublicAuthEgreedStartRoute
 }
@@ -233,6 +242,7 @@ export interface FileRoutesById {
   '/api/public/hooks/ssl-renew': typeof ApiPublicHooksSslRenewRoute
   '/api/public/serve/$subdomain': typeof ApiPublicServeSubdomainRoute
   '/api/public/webhooks/github': typeof ApiPublicWebhooksGithubRoute
+  '/api/public/assets/$grant/$': typeof ApiPublicAssetsGrantSplatRoute
   '/api/public/auth/egreed/callback': typeof ApiPublicAuthEgreedCallbackRoute
   '/api/public/auth/egreed/start': typeof ApiPublicAuthEgreedStartRoute
 }
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ssl-renew'
     | '/api/public/serve/$subdomain'
     | '/api/public/webhooks/github'
+    | '/api/public/assets/$grant/$'
     | '/api/public/auth/egreed/callback'
     | '/api/public/auth/egreed/start'
   fileRoutesByTo: FileRoutesByTo
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ssl-renew'
     | '/api/public/serve/$subdomain'
     | '/api/public/webhooks/github'
+    | '/api/public/assets/$grant/$'
     | '/api/public/auth/egreed/callback'
     | '/api/public/auth/egreed/start'
   id:
@@ -311,6 +323,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ssl-renew'
     | '/api/public/serve/$subdomain'
     | '/api/public/webhooks/github'
+    | '/api/public/assets/$grant/$'
     | '/api/public/auth/egreed/callback'
     | '/api/public/auth/egreed/start'
   fileRoutesById: FileRoutesById
@@ -328,6 +341,7 @@ export interface RootRouteChildren {
   ApiPublicHooksSslRenewRoute: typeof ApiPublicHooksSslRenewRoute
   ApiPublicServeSubdomainRoute: typeof ApiPublicServeSubdomainRoute
   ApiPublicWebhooksGithubRoute: typeof ApiPublicWebhooksGithubRoute
+  ApiPublicAssetsGrantSplatRoute: typeof ApiPublicAssetsGrantSplatRoute
   ApiPublicAuthEgreedCallbackRoute: typeof ApiPublicAuthEgreedCallbackRoute
   ApiPublicAuthEgreedStartRoute: typeof ApiPublicAuthEgreedStartRoute
 }
@@ -488,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksGithubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/assets/$grant/$': {
+      id: '/api/public/assets/$grant/$'
+      path: '/api/public/assets/$grant/$'
+      fullPath: '/api/public/assets/$grant/$'
+      preLoaderRoute: typeof ApiPublicAssetsGrantSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/auth/egreed/callback': {
       id: '/api/public/auth/egreed/callback'
       path: '/api/public/auth/egreed/callback'
@@ -547,6 +568,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksSslRenewRoute: ApiPublicHooksSslRenewRoute,
   ApiPublicServeSubdomainRoute: ApiPublicServeSubdomainRoute,
   ApiPublicWebhooksGithubRoute: ApiPublicWebhooksGithubRoute,
+  ApiPublicAssetsGrantSplatRoute: ApiPublicAssetsGrantSplatRoute,
   ApiPublicAuthEgreedCallbackRoute: ApiPublicAuthEgreedCallbackRoute,
   ApiPublicAuthEgreedStartRoute: ApiPublicAuthEgreedStartRoute,
 }
