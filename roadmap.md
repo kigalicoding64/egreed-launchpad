@@ -1,8 +1,8 @@
 # Roadmap
 
 - [x] Deliver compiled CSS, JavaScript, images, and fonts through protected asset grants.
-- [x] Inline stylesheets and verify private-repository site loading without credential exposure.
-- [ ] Publish, verify live subdomain rendering, and record any remaining repository-access limitations.
+- [x] Inline stylesheets and keep repository credentials out of browser asset URLs.
+- [x] Publish and verify live subdomain routing and a real styled GitHub preview; IBONA's uploaded HTML has no body, and inaccessible repositories still require valid GitHub access.
 
 - [x] Isolate every live-updates subscriber and clean up channels on unmount.
 - [x] Show actionable connected-repository and uploaded-source errors.
