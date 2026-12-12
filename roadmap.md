@@ -9,3 +9,7 @@
 - [x] Add in-place preview and live-update retry controls to the workspace.
 - [x] Verify the affected workspace loads without a page crash.
 - [x] Protect preview POST requests from redirect method downgrades and verify a signed-in preview build.
+
+- [x] Test Deploy live as a temporary account and inspect the resulting styled public page.
+- [x] Check existing live subdomains and run the 10 asset/preview regression tests.
+- [x] Record partial-pass evidence and unresolved production asset failures in .lovable/reviews/live-deployment-check.md.
